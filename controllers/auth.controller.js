@@ -4,10 +4,10 @@ const userModel = require('../models/user.model');
 
 const register = async (req, res, next) => {
     try {
-        const { name, email, password, role = 'user' } = req.body;
+        const { username, name, email, password, role = 'user' } = req.body;
 
-        if (!name || !email || !password) {
-            const error = new Error('Name, email, and password are required.');
+        if (!username || !name || !email || !password) {
+            const error = new Error('Username, name, email, and password are required.');
             error.statusCode = 400;
             throw error;
         }
@@ -15,6 +15,7 @@ const register = async (req, res, next) => {
         const passwordHash = await bcrypt.hash(password, 10);
 
         const userId = await userModel.registerUser({
+            username,
             name,
             email,
             passwordHash,
@@ -35,18 +36,18 @@ const register = async (req, res, next) => {
 
 const login = async (req, res, next) => {
     try {
-        const { email, password } = req.body;
+        const { username, password } = req.body;
 
-        if (!email || !password) {
-            const error = new Error('Email and password are required.');
+        if (!username || !password) {
+            const error = new Error('Username and password are required.');
             error.statusCode = 400;
             throw error;
         }
 
-        const user = await userModel.findUserByEmail(email);
+        const user = await userModel.findUserByUsername(username);
 
         if (!user) {
-            const error = new Error('Invalid email or password.');
+            const error = new Error('Invalid username or password.');
             error.statusCode = 401;
             throw error;
         }
@@ -54,7 +55,7 @@ const login = async (req, res, next) => {
         const isPasswordMatched = await bcrypt.compare(password, user.passwordHash);
 
         if (!isPasswordMatched) {
-            const error = new Error('Invalid email or password.');
+            const error = new Error('Invalid username or password.');
             error.statusCode = 401;
             throw error;
         }
@@ -68,6 +69,8 @@ const login = async (req, res, next) => {
         const token = jwt.sign(
             {
                 userId: user.userId,
+                username: user.username,
+                name: user.name,
                 email: user.email,
                 role: user.role,
             },
@@ -84,6 +87,7 @@ const login = async (req, res, next) => {
                 token,
                 user: {
                     userId: user.userId,
+                    username: user.username,
                     name: user.name,
                     email: user.email,
                     role: user.role,
